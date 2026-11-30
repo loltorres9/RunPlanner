@@ -688,6 +688,22 @@ describe('Teamstrecken', () => {
     expect(again.body.expenses).toHaveLength(1);
     expect(again.body.races[0]!.participants.find((p) => p.userId === b)!.status).toBe('paid');
 
+    // Carla tritt aus: die Ausgabe wird auf die übrigen zwei verteilt.
+    const shrunk = await call<RunEvent>('PUT', url, carla.token, { status: null });
+    expect(shrunk.body.expenses[0]!.shares.map((s) => [s.userId, s.amountCents])).toEqual([
+      [a, 11000],
+      [b, 11000],
+    ]);
+    // Carla kommt zurück: wieder drei Anteile, Carla gilt sofort als bezahlt.
+    const grown = await call<RunEvent>('PUT', url, carla.token, { status: 'registered', teamId: team.id });
+    expect(grown.body.expenses[0]!.shares.map((s) => s.amountCents)).toEqual([7334, 7333, 7333]);
+    expect(grown.body.races[0]!.participants.find((p) => p.userId === c)!.status).toBe('paid');
+    // Andere Person zahlt: die Ausgabe zieht mit.
+    const payerSwitched = await call<RunEvent>('PUT', `/api/teams/${team.id}`, carla.token, { payerId: b });
+    expect(payerSwitched.body.expenses[0]!.paidBy).toBe(b);
+    expect(payerSwitched.body.expenses[0]!.shares.map((s) => s.userId)).toEqual([a, b, c]);
+    await call('PUT', `/api/teams/${team.id}`, carla.token, { payerId: a });
+
     // Dora gründet ein zweites Team.
     const second = await call<RunEvent>('PUT', url, dora.token, { status: 'interested', teamId: 'new' });
     expect(second.body.races[0]!.teams.map((t) => t.name)).toEqual(['Team Anna', 'Team Dora']);

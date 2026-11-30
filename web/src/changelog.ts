@@ -14,6 +14,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.17.1',
+    date: '2026-11-30',
+    de: [
+      'Teamstrecken in der Kostenübersicht: Jedes Teammitglied trägt seinen Anteil an der Teamgebühr, nicht mehr nur die Person, die zahlt.',
+      'Tritt nach dem Bezahlen jemand dem Team bei oder aus, oder zahlt eine andere Person, passt sich die automatisch angelegte Ausgabe unter „Wer schuldet wem“ an.',
+    ],
+    en: [
+      'Team races in the cost overview: every team member now carries their share of the team fee, not only the person paying.',
+      'If someone joins or leaves the team after it was paid, or another person pays, the automatically created expense under “Who owes whom” is updated.',
+    ],
+  },
+  {
     version: '0.17.0',
     date: '2026-11-27',
     de: [

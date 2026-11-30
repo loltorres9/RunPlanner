@@ -194,7 +194,7 @@ export const en: Messages = {
     planned: 'Interested',
     races: 'Starts',
     empty: 'Nobody has signed up for anything this year yet.',
-    hint: '“Registered” includes paid entries. “Interested” are races without a registration yet. For team races, the fee only counts for the person paying for the team.',
+    hint: '“Registered” includes paid entries. “Interested” are races without a registration yet. For team races, the fee is shared by the team members, even if one person pays it for everyone.',
   },
   group: {
     resetLink: 'Password link',
