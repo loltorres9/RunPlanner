@@ -45,7 +45,7 @@ const race = (fee: number | null, participants: RunEvent['races'][number]['parti
 });
 
 describe('costsPerPerson', () => {
-  it('zählt die Gebühr einer Teamstrecke nur einmal, bei der zahlenden Person', () => {
+  it('teilt die Gebühr einer Teamstrecke auf die Mitglieder des Teams auf', () => {
     const team = { id: 't', name: 'Team Anna', payerId: 'a', payerName: 'Anna', expenseId: null };
     const costs = costsPerPerson([
       event({
@@ -53,19 +53,19 @@ describe('costsPerPerson', () => {
           {
             ...race(220, [
               { userId: 'a', userName: 'Anna', status: 'paid', teamId: 't' },
-              { userId: 'b', userName: 'Ben', status: 'paid', teamId: 't' },
+              { userId: 'b', userName: 'Ben', status: 'registered', teamId: 't' },
               { userId: 'c', userName: 'Carla', status: 'interested', teamId: null },
             ]),
-            teamSize: 2,
+            teamSize: 4,
             teams: [team],
           },
         ],
       }),
     ]);
     expect(costs).toEqual([
-      { userId: 'a', userName: 'Anna', committed: 220, paid: 220, planned: 0, races: 1 },
-      { userId: 'b', userName: 'Ben', committed: 0, paid: 0, planned: 0, races: 1 },
-      { userId: 'c', userName: 'Carla', committed: 0, paid: 0, planned: 110, races: 1 },
+      { userId: 'a', userName: 'Anna', committed: 110, paid: 110, planned: 0, races: 1 },
+      { userId: 'b', userName: 'Ben', committed: 110, paid: 0, planned: 0, races: 1 },
+      { userId: 'c', userName: 'Carla', committed: 0, paid: 0, planned: 55, races: 1 },
     ]);
   });
 

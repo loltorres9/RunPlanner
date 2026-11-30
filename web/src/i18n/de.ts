@@ -192,7 +192,7 @@ export const de = {
     planned: 'Interesse',
     races: 'Starts',
     empty: 'In diesem Jahr ist noch niemand irgendwo eingetragen.',
-    hint: '„Angemeldet“ enthält auch Bezahltes. „Interesse“ sind Läufe, für die noch keine Anmeldung besteht. Bei Teamstrecken zählt die Gebühr nur bei der Person, die fürs Team zahlt.',
+    hint: '„Angemeldet“ enthält auch Bezahltes. „Interesse“ sind Läufe, für die noch keine Anmeldung besteht. Bei Teamstrecken teilen sich die Teammitglieder die Gebühr, auch wenn eine Person sie für alle zahlt.',
   },
   group: {
     resetLink: 'Passwort-Link',

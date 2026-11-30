@@ -1090,6 +1090,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     if (team !== undefined && team.payer_id === userId) {
       await tx.query('update race_teams set payer_id = $1 where id = $2', [members[0], teamId]);
     }
+    await syncTeamExpense(tx, teamId);
   }
 
   /** Die zahlende Person hat ihren Status geändert: aufs Team übertragen. */
@@ -1135,6 +1136,29 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     );
     await writeShares(tx, id, splitEqually(cents, [payerId, ...members.filter((m) => m !== payerId)]));
     await tx.query('update race_teams set expense_id = $1 where id = $2', [id, teamId]);
+  }
+
+  /**
+   * Die automatisch angelegte Gebühren-Ausgabe an das Team anpassen, wenn jemand
+   * beitritt, austritt oder eine andere Person zahlt: gleiche Anteile für alle im Team,
+   * bezahlt von der zahlenden Person. Bleibt nur noch eine Person übrig, entfällt sie.
+   */
+  async function syncTeamExpense(tx: Tx, teamId: string): Promise<void> {
+    const team = await teamRow(tx, teamId);
+    if (team === undefined || team.expense_id === null) return;
+    const members = await teamMemberIds(tx, teamId);
+    if (members.length < 2) {
+      await tx.query('delete from expenses where id = $1', [team.expense_id]);
+      return;
+    }
+    const expense = await tx.query<{ amount_cents: number }>('select amount_cents from expenses where id = $1', [
+      team.expense_id,
+    ]);
+    const cents = expense.rows[0]?.amount_cents;
+    if (cents === undefined) return;
+    await tx.query('update expenses set paid_by = $1 where id = $2', [team.payer_id, team.expense_id]);
+    const payer = members.includes(team.payer_id) ? [team.payer_id] : [];
+    await writeShares(tx, team.expense_id, splitEqually(cents, [...payer, ...members.filter((m) => m !== team.payer_id)]));
   }
 
   app.put<{ Params: { id: string } }>('/api/races/:id/participation', async (request) => {
@@ -1214,6 +1238,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       );
       if (oldTeam !== null && !sameTeam) await afterLeave(tx, oldTeam, userId);
       if (isPayer) await payerChanged(tx, teamId, userId, sameTeam ? (current?.status ?? null) : null, status);
+      if (!sameTeam) await syncTeamExpense(tx, teamId);
     });
     return loadEvent(eventId, userId);
   });
@@ -1233,11 +1258,14 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     if (input.payerId !== undefined && !members.includes(input.payerId)) {
       throw new HttpError(400, 'invalid_input', 'Zahlen kann nur jemand aus dem Team');
     }
-    await db.query('update race_teams set name = coalesce($1, name), payer_id = coalesce($2, payer_id) where id = $3', [
-      input.name ?? null,
-      input.payerId ?? null,
-      team.id,
-    ]);
+    await db.transaction(async (tx) => {
+      await tx.query('update race_teams set name = coalesce($1, name), payer_id = coalesce($2, payer_id) where id = $3', [
+        input.name ?? null,
+        input.payerId ?? null,
+        team.id,
+      ]);
+      if (input.payerId !== undefined && input.payerId !== team.payer_id) await syncTeamExpense(tx, team.id);
+    });
     return loadEvent(eventId, userId);
   });
 

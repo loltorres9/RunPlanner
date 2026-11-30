@@ -41,16 +41,20 @@ export function costsPerPerson(events: RunEvent[]): PersonCost[] {
 }
 
 /**
- * Anteil an der Startgebühr für die Kostenübersicht. Bei Teamstrecken zählt die
- * Gebühr einmal, bei der Person, die fürs Team zahlt; die anderen tragen nichts.
- * Wer (noch) in keinem Team ist, wird mit dem Anteil pro Kopf geplant.
+ * Anteil an der Startgebühr für die Kostenübersicht. Bei Teamstrecken teilen sich die
+ * Mitglieder eines Teams die Gebühr zu gleichen Teilen, egal wer sie vorstreckt; so
+ * passt die Übersicht zur Ausgabe, die beim Bezahlen aufs Team verteilt wird.
+ * Wer (noch) in keinem Team ist, wird mit dem Anteil pro Kopf bei voller Teamgröße geplant.
  */
-export function feeFor(race: Pick<Race, 'fee' | 'teamSize' | 'teams'>, p: Pick<Participation, 'userId' | 'teamId'>): number {
+export function feeFor(
+  race: Pick<Race, 'fee' | 'teamSize' | 'teams' | 'participants'>,
+  p: Pick<Participation, 'userId' | 'teamId'>,
+): number {
   const fee = race.fee ?? 0;
   if (!race.teamSize) return fee;
   const team = race.teams.find((t) => t.id === p.teamId);
   if (team === undefined) return fee / race.teamSize;
-  return team.payerId === p.userId ? fee : 0;
+  return fee / Math.max(1, teamMembers(race, team.id).length);
 }
 
 /** Team einer Person auf einer Strecke. */
